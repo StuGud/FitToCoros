@@ -1,0 +1,67 @@
+name: Package FitToCoros v1.0.0
+on:
+  push:
+    branches: ['release/v1.0.0']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact public source commit for v1.0.0
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d7423d33ad22bfc2b303617daa2e57e2623a3f67
+          persist-credentials: false
+      - name: Build the Windows application
+        run: dotnet build src/FitToCoros.csproj -c Release -p:ContinuousIntegrationBuild=true -p:DebugType=None -p:DebugSymbols=false
+      - name: Compile offline checks
+        run: dotnet build tests/Offline.csproj -c Release
+      - name: Run offline checks on Windows
+        run: .\tests\bin\Release\net472\Offline.exe
+      - name: Create the portable package and verify its files
+        shell: python
+        run: |
+          import hashlib, pathlib, zipfile, subprocess
+          P = pathlib.Path
+          sha = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert sha == 'd7423d33ad22bfc2b303617daa2e57e2623a3f67'
+          build = P('src/bin/Release/net472')
+          package = P('FitToCoros-Windows.zip')
+          names = ['FitToCoros.exe', 'FitToCoros.exe.config', 'LICENSE',
+                   'third_party/WebView2/LICENSE.txt', 'third_party/WebView2/NOTICE.txt']
+          for part in ['Core','WinForms','Wpf']:
+              names.append('Microsoft.Web.WebView2.'+part+'.dll')
+          for arch in ['x86','x64','arm64']:
+              names.append(f'runtimes/win-{arch}/native/WebView2Loader.dll')
+          guide = P('README.md').read_text(encoding='utf-8')
+          guide = guide.replace('按[构建说明](BUILD.md)生成程序，保留输出目录中的依赖和子目录，运行', '完整解压下载的 ZIP，保留依赖和所有子目录，运行')
+          url = 'https://github.com/StuGud/FitToCoros/blob/v1.0.0/'
+          guide = guide.replace('](BUILD.md)', ']('+url+'BUILD.md)')
+          guide += '\n\n本程序未签名。源码版本 '+sha+'。\n'
+          with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for name in names:
+                  src = build / name
+                  assert src.is_file() and src.stat().st_size > 0, name
+                  z.write(src, 'FitToCoros/'+name)
+              z.writestr('FitToCoros/README.md',guide.encode('utf-8-sig'))
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None and len(z.namelist()) == len(names)+1
+              for name in names:
+                  assert z.read('FitToCoros/'+name) == (build/name).read_bytes()
+          digest = hashlib.sha256(package.read_bytes()).hexdigest()
+          P('SHA256SUMS.txt').write_bytes((digest+'  '+package.name+'\n').encode('ascii'))
+          print(package.name, package.stat().st_size, digest)
+      - name: Attach the verified files to the matching draft only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/483498626" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$release.draft -or $release.tag_name -ne 'v1.0.0' -or
+              $release.target_commitish -ne 'd7423d33ad22bfc2b303617daa2e57e2623a3f67' -or
+              $release.assets.Count -ne 0) { throw 'Expected an empty v1.0.0 draft at the release commit.' }
+          gh release upload v1.0.0 FitToCoros-Windows.zip SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY"
