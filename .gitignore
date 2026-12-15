@@ -1,0 +1,37 @@
+# Local IDE, compiler, and restore outputs
+.vs/
+.idea/
+[Bb]in/
+[Oo]bj/
+packages/
+artifacts/
+dist/
+*.user
+*.suo
+*.pdb
+*.dll
+*.exe
+*.zip
+*.nupkg
+*.tmp
+*.cache
+*.pyc
+__pycache__/
+.venv/
+.DS_Store
+Thumbs.db
+
+# User activity, WebView2 profiles, and credentials
+*.[Ff][Ii][Tt]
+*.[Tt][Cc][Xx]
+*.[Gg][Pp][Xx]
+state.json*
+*.log
+*.log.old
+WebView/
+*.WebView2/
+.env
+.env.*
+*.key
+*.pem
+*.pfx

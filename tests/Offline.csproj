@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <StartupObject>Offline</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="[1.0.3]" PrivateAssets="all" />
+    <Compile Include="../src/Storage.cs;../src/Protocol.cs;../src/Hub.cs" />
+    <EmbeddedResource Include="../src/actions.js" LogicalName="actions.js" />
+  </ItemGroup>
+</Project>

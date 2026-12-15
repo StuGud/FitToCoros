@@ -1,0 +1,9 @@
+* text=auto
+*.cs text
+*.csproj text
+*.js text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.ico binary
+*.svg text eol=lf
+third_party/WebView2/*.txt -text
